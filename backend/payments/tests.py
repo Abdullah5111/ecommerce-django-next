@@ -1016,3 +1016,23 @@ class PaymentsAdminTests(TestCase):
         self.assertEqual(
             self.client.get(f"/admin/payments/refund/{refund.pk}/delete/").status_code, 403
         )
+
+
+class StripeApiVersionPinTests(TestCase):
+    """Every server-side Stripe call uses the pinned API version, not whatever
+    the installed SDK defaults to."""
+
+    def tearDown(self):
+        import stripe
+
+        stripe.api_version = None
+
+    @override_settings(STRIPE_SECRET_KEY="sk_test_x", STRIPE_API_VERSION="2025-02-24.acacia")
+    def test_client_uses_the_pinned_version(self):
+        client = gateway._stripe()
+        self.assertEqual(client.api_version, "2025-02-24.acacia")
+
+    def test_default_pin_is_set(self):
+        from django.conf import settings
+
+        self.assertRegex(settings.STRIPE_API_VERSION, r"^\d{4}-\d{2}-\d{2}\.[a-z]+$")

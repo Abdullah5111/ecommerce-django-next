@@ -52,6 +52,9 @@ def _stripe():
     import stripe
 
     stripe.api_key = settings.STRIPE_SECRET_KEY
+    # Pinned, so upgrading the SDK (which ships its own default API version)
+    # can't change what Stripe sends back. Moving it is a deliberate change.
+    stripe.api_version = settings.STRIPE_API_VERSION
     return stripe
 
 

@@ -428,6 +428,12 @@ STRIPE_SECRET_KEY = config("STRIPE_SECRET_KEY", default="")
 STRIPE_PUBLISHABLE_KEY = config("STRIPE_PUBLISHABLE_KEY", default="")
 STRIPE_WEBHOOK_SECRET = config("STRIPE_WEBHOOK_SECRET", default="")
 STRIPE_CURRENCY = config("STRIPE_CURRENCY", default="usd")
+# The Stripe API version every server call uses (payments/gateway.py). Pinned
+# to the version stripe-python 11.6 defaulted to, so SDK upgrades don't move
+# it; change it deliberately, after reading Stripe's upgrade notes. Webhook
+# payloads follow the version set on the endpoint in the Stripe dashboard,
+# so keep that the same.
+STRIPE_API_VERSION = config("STRIPE_API_VERSION", default="2025-02-24.acacia")
 # Keyless mock payments mark orders paid without charging — explicit opt-in
 # only (defaults to DEBUG). A production deploy that forgets its Stripe keys
 # must refuse payment, not give goods away.
