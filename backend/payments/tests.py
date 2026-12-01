@@ -829,7 +829,7 @@ class _StripeInvalidRequest(Exception):
 
 def _cards_stripe(cards=(), retrieve=None):
     s = MagicMock()
-    s.error.InvalidRequestError = _StripeInvalidRequest
+    s.InvalidRequestError = _StripeInvalidRequest
     s.Customer.create.return_value = types.SimpleNamespace(id="cus_new")
     s.SetupIntent.create.return_value = types.SimpleNamespace(client_secret="seti_secret")
     s.PaymentMethod.list.return_value = types.SimpleNamespace(data=list(cards))
@@ -1036,3 +1036,60 @@ class StripeApiVersionPinTests(TestCase):
         from django.conf import settings
 
         self.assertRegex(settings.STRIPE_API_VERSION, r"^\d{4}-\d{2}-\d{2}\.[a-z]+$")
+
+
+@override_settings(STRIPE_SECRET_KEY="sk_test_x", STRIPE_WEBHOOK_SECRET="whsec_test_secret")
+class WebhookSignatureTests(TestCase):
+    """construct_event with a really signed payload (no mocks): verifies the
+    signature and hands back plain dicts, whichever stripe-python is
+    installed (since v15 its StripeObject is no longer a dict)."""
+
+    def tearDown(self):
+        import stripe
+
+        stripe.api_version = None
+
+    def _signed(self, payload, secret="whsec_test_secret", timestamp=None):
+        import hashlib
+        import hmac
+        import time
+
+        ts = int(time.time()) if timestamp is None else timestamp
+        mac = hmac.new(secret.encode(), f"{ts}.{payload}".encode(), hashlib.sha256).hexdigest()
+        return f"t={ts},v1={mac}"
+
+    def _payload(self):
+        import json
+
+        return json.dumps({
+            "id": "evt_1",
+            "type": "payment_intent.succeeded",
+            "data": {"object": {"id": "pi_1", "amount": 8000, "metadata": {"order_id": "7"}}},
+        })
+
+    def test_valid_signature_returns_plain_dicts(self):
+        payload = self._payload()
+        event = gateway.construct_event(payload.encode(), self._signed(payload))
+        self.assertIs(type(event), dict)
+        intent = event["data"]["object"]
+        self.assertIs(type(intent), dict)
+        self.assertEqual(intent.get("metadata").get("order_id"), "7")  # what the views do
+
+    def test_tampered_payload_is_rejected(self):
+        payload = self._payload()
+        header = self._signed(payload)
+        with self.assertRaises(ValueError):
+            gateway.construct_event(payload.replace("8000", "1").encode(), header)
+
+    def test_wrong_secret_is_rejected(self):
+        payload = self._payload()
+        with self.assertRaises(ValueError):
+            gateway.construct_event(payload.encode(), self._signed(payload, secret="whsec_other"))
+
+    def test_stale_timestamp_is_rejected(self):
+        import time
+
+        payload = self._payload()
+        old = self._signed(payload, timestamp=int(time.time()) - 3600)
+        with self.assertRaises(ValueError):
+            gateway.construct_event(payload.encode(), old)

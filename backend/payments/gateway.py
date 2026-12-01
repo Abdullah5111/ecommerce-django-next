@@ -3,6 +3,7 @@
 Without ``STRIPE_SECRET_KEY`` every call degrades to a deterministic mock mode
 so checkout works end-to-end keyless; ``stripe`` is imported lazily.
 """
+import json
 import logging
 from decimal import Decimal
 
@@ -302,7 +303,8 @@ def detach_card(user, payment_method_id) -> None:
     stripe = _stripe()
     try:
         pm = stripe.PaymentMethod.retrieve(payment_method_id)
-    except stripe.error.InvalidRequestError as exc:
+    # Top-level name: the stripe.error module was removed in stripe-python 13.
+    except stripe.InvalidRequestError as exc:
         raise PaymentMethodNotFound() from exc
     # A card id is not a secret; never detach one from someone else's account.
     if not user.stripe_customer_id or pm.customer != user.stripe_customer_id:
@@ -314,11 +316,19 @@ def construct_event(payload: bytes, sig_header: str):
     """Verify a Stripe webhook signature and return the parsed event.
 
     Raises ``ValueError`` on a bad payload or signature.
+
+    Returns plain dicts, not Stripe objects: the handlers read events with
+    ``event["..."]`` and ``.get()``, and since stripe-python 15 StripeObject is
+    no longer a dict. So verify the signature with the SDK, then parse the
+    JSON ourselves (what ``Webhook.construct_event`` does internally).
     """
     stripe = _stripe()
+    text = payload.decode("utf-8") if isinstance(payload, bytes) else payload
     try:
-        return stripe.Webhook.construct_event(
-            payload, sig_header, settings.STRIPE_WEBHOOK_SECRET
+        stripe.WebhookSignature.verify_header(
+            text, sig_header, settings.STRIPE_WEBHOOK_SECRET,
+            tolerance=stripe.Webhook.DEFAULT_TOLERANCE,
         )
+        return json.loads(text)
     except Exception as exc:  # invalid payload or signature
         raise ValueError(str(exc)) from exc
