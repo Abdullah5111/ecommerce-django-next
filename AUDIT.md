@@ -52,6 +52,7 @@ meaningful functional or a11y defect · **Low** minor.
 | R-8 | High | Live chat | The browser only ever opened `/ws/notifications/`, which ignores client frames and isn't in the chat groups — live messages, typing, read receipts and presence never reached the chat widget or staff inbox (messages showed only after a reload). Backend tests passed because they dialled `/ws/chat/` directly | The frontend dials `/ws/chat/`, and the chat consumer also joins the user's notification group, so one socket per tab carries both | `chat/tests.py` notification-on-chat-socket tests, `lib/__tests__/realtime.test.ts` |
 | R-9 | Medium | Availability / Redis | A Redis outage made every rate-limited endpoint (login, register, password reset, tokens) return 500, and phone verification could 500 or text an unstored code | Default cache tolerates outages (reads miss, writes skip: rate limits off, pages uncached); phone codes on a strict alias return 503 and are stored before they are texted; Redis calls time out in ~1s | `core/tests.py` RedisOutageTests, TolerantRedisCacheTests; `accounts/tests.py` PhoneOtpOutageTests |
 | R-10 | Low | Auth / logs | The WebSocket URL carried the JWT access token (`?token=`), so every server and proxy access log recorded a usable token | One-time, 30s tickets from `POST /api/auth/ws-ticket/` (strict cache, used up by the handshake); `?token=` is no longer accepted | `accounts/tests.py` WsTicketTests, `chat/tests.py` ticket handshake tests, `lib/__tests__/realtime.test.ts` |
+| R-11 | High | Payments / Stripe SDK | Upgrading stripe-python past 15 would have failed every real webhook (`StripeObject` stopped being a dict, and the handlers use `.get()`), and past 13 removing a saved card would crash (`stripe.error` was removed). CI stayed green because the tests mock Stripe. The SDK upgrade would also have moved the Stripe API version silently | Webhooks verify the signature with the SDK, then parse the JSON into plain dicts; catch `stripe.InvalidRequestError`; API version pinned via `STRIPE_API_VERSION` (`2025-02-24.acacia`) | `payments/tests.py` WebhookSignatureTests (real HMAC signatures, no mock), StripeApiVersionPinTests |
 
 ## Verified correct
 
@@ -70,15 +71,23 @@ meaningful functional or a11y defect · **Low** minor.
 
 | Check | Where | Result |
 |-------|-------|--------|
-| `python manage.py makemigrations --check --dry-run` | CI | pass (no migrations in this round) |
-| `python manage.py test` (Postgres 16) | CI run 40161395288 | **331 tests OK** |
-| `npx tsc --noEmit` | local + CI | pass |
-| `npm test` (vitest) | local + CI | 7 tests, 2 files pass |
-| `npx next build` | local + CI | pass |
+Last refreshed 2026-12-10, CI run 48482537440 on `main` (`9e97e59`).
 
-Not run: real Stripe charges or webhooks (all payment paths are tested with a
-mocked Stripe client), browser/e2e flows, and anything needing a deployed
-instance.
+| Check | Where | Result |
+|-------|-------|--------|
+| `ruff check .` (0.17.3) | CI | pass |
+| `python manage.py check --deploy --fail-level WARNING` (production-shaped env) | CI | pass |
+| `python manage.py makemigrations --check --dry-run` | CI | pass |
+| `python manage.py test` (Postgres 16, in-memory cache/channels) | CI | **478 tests OK** |
+| `python manage.py test` (Postgres 16 + real Redis 7) | CI | **478 tests OK** |
+| `npx tsc --noEmit` | local + CI | pass (also clean on TypeScript 7.0.2, checked locally) |
+| `npx next lint` | local + CI | pass |
+| `npm test` (vitest) | local + CI | 56 tests, 14 files pass |
+| `npx next build` | CI | pass |
+
+Not run: real Stripe charges or Stripe API calls (payment paths use a mocked
+Stripe client; webhook signature checks use real HMAC signatures), browser/e2e
+flows, and anything needing a deployed instance.
 
 **Deploy note:** a keyless demo running with `DEBUG=False` must set
 `PAYMENTS_MOCK=True`, or checkout returns 503 (intended — see P-1).
