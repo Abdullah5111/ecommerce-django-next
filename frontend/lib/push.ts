@@ -11,7 +11,9 @@ export function pushSupported(): boolean {
 }
 
 // VAPID public keys are URL-safe base64; PushManager wants a Uint8Array.
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
+// Typed as BufferSource (what applicationServerKey accepts): on TypeScript
+// 5.7+ a bare `Uint8Array` means Uint8Array<ArrayBufferLike>, which it rejects.
+function urlBase64ToUint8Array(base64String: string): BufferSource {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
   const raw = atob(base64);
