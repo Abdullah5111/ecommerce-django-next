@@ -81,7 +81,7 @@ Last refreshed 2026-12-10, CI run 48482537440 on `main` (`9e97e59`).
 | `python manage.py test` (Postgres 16, in-memory cache/channels) | CI | **478 tests OK** |
 | `python manage.py test` (Postgres 16 + real Redis 7) | CI | **478 tests OK** |
 | `npx tsc --noEmit` | local + CI | pass (also clean on TypeScript 7.0.2, checked locally) |
-| `npx next lint` | local + CI | pass |
+| `npm run lint` (`eslint . --max-warnings 0`) | local + CI | pass |
 | `npm test` (vitest) | local + CI | 56 tests, 14 files pass |
 | `npx next build` | CI | pass |
 

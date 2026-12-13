@@ -55,7 +55,6 @@ export default function AddressesPage() {
 
   useEffect(() => {
     if (user) load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   const handleCreate = async (input: AddressInput) => {

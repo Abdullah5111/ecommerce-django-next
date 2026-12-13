@@ -140,7 +140,7 @@ jobs:
 
       - name: Lint (eslint)
         working-directory: frontend
-        run: npx next lint --max-warnings 0
+        run: npm run lint  # eslint . --max-warnings 0
 
       - name: Unit tests
         working-directory: frontend
