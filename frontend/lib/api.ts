@@ -388,6 +388,9 @@ async function request<T>(path: string, init: RequestInit = {}, _retry = false):
     }
 
     auth.clear();
+    // A full reload on purpose: this runs outside React (no router), and it
+    // drops every bit of in-memory session state on the way to /login.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href =
       "/login?next=" + encodeURIComponent(window.location.pathname + window.location.search);
     throw originalError;

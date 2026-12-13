@@ -7,7 +7,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
-A production-shaped, full-stack storefront — Django REST Framework + Next.js 15 — built to demonstrate **correctness under concurrency, money-handling you can trust, and security done properly**, not just CRUD. Catalog & faceted search, cart, coupons, an order state machine, returns/refunds, Stripe payments, and multi-channel notifications, all covered by 470+ backend tests running on Postgres in CI.
+A production-shaped, full-stack storefront — Django REST Framework + Next.js 16 — built to demonstrate **correctness under concurrency, money-handling you can trust, and security done properly**, not just CRUD. Catalog & faceted search, cart, coupons, an order state machine, returns/refunds, Stripe payments, and multi-channel notifications, all covered by 470+ backend tests running on Postgres in CI.
 
 > **The whole app runs with zero external credentials.** Stripe, Google sign-in, and Web Push each degrade to a keyless mock so you can clone it and check out end-to-end in one command.
 
@@ -81,7 +81,7 @@ The parts that took real thought — each is backed by tests and, where it's sub
 
 | Layer     | Tech                                                          |
 |-----------|---------------------------------------------------------------|
-| Frontend  | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS   |
+| Frontend  | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS   |
 | Backend   | Django 5, Django REST Framework, Django Channels, SimpleJWT (+ token blacklist)|
 | Database  | PostgreSQL 16 (SQLite for the simplest dev path)             |
 | Search    | Postgres `SearchVector` + `SearchRank` (icontains fallback), header typeahead |
