@@ -20,13 +20,12 @@ type SearchParams = {
   page?: string;
 };
 
-export default async function CategoryPage({
-  params,
-  searchParams,
-}: {
-  params: { slug: string[] };
-  searchParams: SearchParams;
+export default async function CategoryPage(props: {
+  params: Promise<{ slug: string[] }>;
+  searchParams: Promise<SearchParams>;
 }) {
+  // Next 15: route params and search params are Promises.
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const path = (params.slug || []).join("/");
   const pathname = `/c/${path}`;
 

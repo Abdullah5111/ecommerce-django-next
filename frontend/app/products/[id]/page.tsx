@@ -26,10 +26,10 @@ function buildGallery(product: Product): { url: string; alt: string }[] {
 export async function generateMetadata({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   try {
-    const product = await api.getProduct(params.id);
+    const product = await api.getProduct((await params).id);
     const gallery = buildGallery(product);
     const description = (product.description || "").slice(0, 160);
     return {
@@ -49,9 +49,9 @@ export async function generateMetadata({
 export default async function ProductDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const slug = params.id;
+  const slug = (await params).id;
 
   let product: Product;
   try {

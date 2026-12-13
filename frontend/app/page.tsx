@@ -22,10 +22,8 @@ function buildHomeHref(params: { search?: string }) {
   return s ? `/?${s}` : "/";
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: {
+export default async function HomePage(props: {
+  searchParams: Promise<{
     search?: string;
     category?: string;
     page?: string;
@@ -33,8 +31,10 @@ export default async function HomePage({
     priceMin?: string;
     priceMax?: string;
     inStock?: string;
-  };
+  }>;
 }) {
+  // Next 15: search params are a Promise.
+  const searchParams = await props.searchParams;
   const query = searchParams.search?.trim() || "";
   const category = searchParams.category?.trim() || "";
   const ordering = searchParams.ordering?.trim() || "";
