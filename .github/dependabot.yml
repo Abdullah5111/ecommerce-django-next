@@ -29,6 +29,20 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    # Majors we can't take yet; minor/patch within the allowed range still come.
+    ignore:
+      # The app runs on Node 22 (CI, Dockerfile): types should match the runtime.
+      # Raise together with the Node version.
+      - dependency-name: "@types/node"
+        versions: [">=23"]
+      # eslint-plugin-react, -jsx-a11y and -import (via eslint-config-next)
+      # support ESLint <=9. Drop once they accept 10.
+      - dependency-name: eslint
+        versions: [">=10"]
+      # typescript-eslint (via eslint-config-next) supports TypeScript <6.1.
+      # The app already typechecks on 7. Drop once typescript-eslint allows it.
+      - dependency-name: typescript
+        versions: [">=6.1"]
     commit-message:
       prefix: deps(frontend)
 
