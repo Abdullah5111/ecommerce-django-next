@@ -7,12 +7,10 @@ const config = [
   ...nextCoreWebVitals,
   {
     // New in eslint-plugin-react-hooks 7 (React Compiler rules). The others
-    // pass; these two flag existing patterns (fetch-on-mount effects that set
-    // loading state, a Date.now() "New" badge). Turned off until those
-    // components are refactored and checked in a browser, not in the upgrade.
+    // pass; this one flags fetch-on-mount effects that set loading state. Off
+    // until those components are refactored and checked in a browser.
     rules: {
       "react-hooks/set-state-in-effect": "off",
-      "react-hooks/purity": "off",
     },
   },
 ];

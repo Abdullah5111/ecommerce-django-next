@@ -9,6 +9,7 @@ import { useToast } from "@/lib/useToast";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
 import { formatSold } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { useNow, isWithinDays } from "@/lib/useNow";
 import Badge from "@/components/ui/Badge";
 import Price from "@/components/ui/Price";
 
@@ -16,6 +17,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const { add } = useCart();
   const { has, toggle } = useWishlist();
   const { toast } = useToast();
+  const now = useNow();
 
   const firstImage = product.images?.[0]?.url || product.image_url;
   const secondImage = product.images?.[1]?.url;
@@ -26,9 +28,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const hasSold = typeof product.sold_count === "number" && product.sold_count > 0;
 
   // One corner flag, by priority: deal > new > featured (strikethrough already lives in the price block).
-  const isNew =
-    product.created_at &&
-    Date.now() - new Date(product.created_at).getTime() < 14 * 24 * 60 * 60 * 1000;
+  const isNew = isWithinDays(product.created_at, 14, now);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
