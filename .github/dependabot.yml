@@ -43,6 +43,11 @@ updates:
       # The app already typechecks on 7. Drop once typescript-eslint allows it.
       - dependency-name: typescript
         versions: [">=6.1"]
+      # Tailwind 4 is a migration, not a bump: CSS-first config replaces
+      # tailwind.config.ts, the PostCSS plugin moves to @tailwindcss/postcss,
+      # and default styles change. Planned separately with a visual check.
+      - dependency-name: tailwindcss
+        versions: [">=4"]
     commit-message:
       prefix: deps(frontend)
 
