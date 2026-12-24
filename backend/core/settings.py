@@ -3,6 +3,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from corsheaders.defaults import default_headers
+from email.utils import getaddresses
+
 from decouple import Csv, config
 
 from core.redis_urls import fail_fast_retry as redis_fail_fast_retry
@@ -385,6 +387,13 @@ EMAIL_BACKEND = config(
     default="django.core.mail.backends.console.EmailBackend",
 )
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="noreply@example.com")
+# Staff who get operational email: a refund Stripe rejected for good
+# (payments.tasks) and, with DEBUG off, Django's 500-error reports.
+# Comma-separated, "Name <a@example.com>" or bare addresses. Empty = none sent.
+ADMINS = [
+    (name, addr) for name, addr in getaddresses(config("ADMINS", default="", cast=Csv())) if addr
+]
+SERVER_EMAIL = config("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
 
 CORS_ALLOWED_ORIGINS = config(
     "CORS_ALLOWED_ORIGINS",

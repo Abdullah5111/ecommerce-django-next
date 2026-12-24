@@ -534,6 +534,48 @@ class RefundOutboxTests(APITestCase):
             self.order.events.filter(message__contains="needs staff attention").exists()
         )
 
+    @override_settings(ADMINS=[("Ops", "ops@example.com")])
+    def test_permanent_failure_emails_admins_once(self):
+        from django.core import mail
+
+        from payments.tasks import REFUND_MAX_ATTEMPTS, issue_refund
+
+        refund = self._pending()
+        failing = _fake_stripe()
+        failing.Refund.create.side_effect = RuntimeError("card_declined")
+        with patch.object(gateway, "_stripe", return_value=failing):
+            for _ in range(REFUND_MAX_ATTEMPTS - 1):
+                with self.captureOnCommitCallbacks(execute=True):
+                    issue_refund(refund.pk)
+            self.assertEqual(len(mail.outbox), 0)  # still retrying: no alert yet
+            with self.captureOnCommitCallbacks(execute=True):
+                issue_refund(refund.pk)
+            with self.captureOnCommitCallbacks(execute=True):
+                issue_refund(refund.pk)  # already failed: skipped, no second email
+        self.assertEqual(len(mail.outbox), 1)
+        msg = mail.outbox[0]
+        self.assertEqual(msg.to, ["ops@example.com"])
+        self.assertIn(f"order #{self.order.pk}", msg.subject)
+        self.assertIn("card_declined", msg.body)
+
+    @override_settings(ADMINS=[])
+    def test_permanent_failure_without_admins_sends_nothing(self):
+        from django.core import mail
+
+        from payments.models import Refund
+        from payments.tasks import REFUND_MAX_ATTEMPTS, issue_refund
+
+        refund = self._pending()
+        failing = _fake_stripe()
+        failing.Refund.create.side_effect = RuntimeError("Stripe is down")
+        with patch.object(gateway, "_stripe", return_value=failing):
+            for _ in range(REFUND_MAX_ATTEMPTS):
+                with self.captureOnCommitCallbacks(execute=True):
+                    issue_refund(refund.pk)
+        refund.refresh_from_db()
+        self.assertEqual(refund.status, Refund.Status.FAILED)
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_issued_refund_is_not_sent_again(self):
         from payments.models import Refund
         from payments.tasks import issue_refund
