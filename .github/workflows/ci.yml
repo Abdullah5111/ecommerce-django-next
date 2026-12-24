@@ -81,6 +81,19 @@ jobs:
         working-directory: backend
         run: pip install ruff==0.17.3 && ruff check .
 
+      - name: Known vulnerabilities in dependencies (pip-audit)
+        if: matrix.cache == 'in-memory'
+        working-directory: backend
+        # Fails on any advisory for a pinned package or its dependencies.
+        # Ignored, with a reason, until a fixed release exists:
+        # - GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, no fix yet): crash in ImageMath
+        #   divide/modulo. The app only calls Image.open().verify() and
+        #   ImageField validation, never ImageMath.
+        run: >-
+          pip install pip-audit==2.10.1 &&
+          pip-audit -r requirements.txt --progress-spinner off
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9
+
       - name: Production settings checklist (check --deploy)
         if: matrix.cache == 'in-memory'
         working-directory: backend
@@ -133,6 +146,11 @@ jobs:
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Known vulnerabilities in shipped packages (npm audit)
+        working-directory: frontend
+        # Production dependencies only; high or critical fails the build.
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Typecheck
         working-directory: frontend
