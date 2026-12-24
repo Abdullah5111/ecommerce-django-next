@@ -346,6 +346,16 @@ Point a Cloud Monitoring uptime check (or your external monitor) at
 `/api/ready/` to be alerted when a dependency is down, and use `/api/health/`
 for any liveness probe.
 
+## Staff alerts
+
+Set `ADMINS` on the backend (and the worker, which issues refunds) to the
+people who should hear about problems, e.g.
+`ADMINS="Ops <ops@example.com>,owner@example.com"`. They get an email when a
+refund fails for good (Stripe rejected it 5 times; it waits in Admin →
+Payments → Refunds), and with `DEBUG=False` Django's 500-error reports.
+`SERVER_EMAIL` is the sender (defaults to `DEFAULT_FROM_EMAIL`), and a real
+`EMAIL_BACKEND` must be configured. Unset, nothing is sent.
+
 ## Costs (rough)
 
 - Cloud Run: free tier covers small demos

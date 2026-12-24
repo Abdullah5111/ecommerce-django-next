@@ -64,26 +64,27 @@ meaningful functional or a11y defect · **Low** minor.
 
 ## Unverified risks
 
-- **Permanently failed refunds**: `refunded_total` and the order/return status are set when a refund is queued. If Stripe rejects it 5 times the `payments.Refund` row is `failed` and the order timeline flags it, but the totals still count it as refunded until staff resolve it. Staff find these at Admin → Payments → Refunds (filter status = failed) and can "Retry selected failed refunds" (same idempotency key, so no double refund) once the cause is fixed.
+- **Permanently failed refunds**: `refunded_total` and the order/return status are set when a refund is queued. If Stripe rejects it 5 times the `payments.Refund` row is `failed`, the order timeline flags it, and `ADMINS` get an email (order, amount, last error); the totals still count it as refunded until staff resolve it. Staff find these at Admin → Payments → Refunds (filter status = failed) and can "Retry selected failed refunds" (same idempotency key, so no double refund) once the cause is fixed. With `ADMINS` unset, nobody is emailed.
 - **No rate limits during a Redis outage** (accepted trade-off, R-9): while Redis is down, login and password-reset attempts aren't limited. Phone verification still refuses. Alert on `/api/ready/` so the window stays short.
+- **Pillow GHSA-rr9w-vmjp-9cg9** (13.0.0, no fixed release yet): a crash in `ImageMath` divide/modulo. Not reachable: uploads only go through `Image.open().verify()` and `ImageField` validation. Ignored by ID in CI's pip-audit; drop the ignore when Pillow ships a fix.
 
 ## Verification
 
-| Check | Where | Result |
-|-------|-------|--------|
-Last refreshed 2026-12-10, CI run 48482537440 on `main` (`9e97e59`).
+Last refreshed 2026-12-24, CI run 51511758411 on `main` (`8ecb603`).
 
 | Check | Where | Result |
 |-------|-------|--------|
-| `ruff check .` (0.17.3) | CI | pass |
+| `ruff check .` (0.17.3) | local + CI | pass |
+| `pip-audit -r requirements.txt` (2.10.1) | local + CI | pass (1 advisory ignored, above) |
 | `python manage.py check --deploy --fail-level WARNING` (production-shaped env) | CI | pass |
 | `python manage.py makemigrations --check --dry-run` | CI | pass |
-| `python manage.py test` (Postgres 16, in-memory cache/channels) | CI | **478 tests OK** |
-| `python manage.py test` (Postgres 16 + real Redis 7) | CI | **478 tests OK** |
-| `npx tsc --noEmit` | local + CI | pass (also clean on TypeScript 7.0.2, checked locally) |
-| `npm run lint` (`eslint . --max-warnings 0`) | local + CI | pass |
-| `npm test` (vitest) | local + CI | 56 tests, 14 files pass |
-| `npx next build` | CI | pass |
+| `python manage.py test` (Postgres 16, in-memory cache/channels) | CI | **480 tests OK** |
+| `python manage.py test` (Postgres 16 + real Redis 7) | CI | **480 tests OK** |
+| `npm audit --omit=dev --audit-level=high` | local + CI | pass (0 vulnerabilities, dev included) |
+| `npx tsc --noEmit` (TypeScript 6.0) | local + CI | pass |
+| `npm run lint` (ESLint 9, `eslint . --max-warnings 0`) | local + CI | pass |
+| `npm test` (vitest) | local + CI | 59 tests, 15 files pass |
+| `npx next build` (Next.js 16, Turbopack) | local + CI | pass |
 
 Not run: real Stripe charges or Stripe API calls (payment paths use a mocked
 Stripe client; webhook signature checks use real HMAC signatures), browser/e2e
