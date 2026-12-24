@@ -1,10 +1,9 @@
 from datetime import timedelta
 from decimal import Decimal
+from email.utils import getaddresses
 from pathlib import Path
 
 from corsheaders.defaults import default_headers
-from email.utils import getaddresses
-
 from decouple import Csv, config
 
 from core.redis_urls import fail_fast_retry as redis_fail_fast_retry
