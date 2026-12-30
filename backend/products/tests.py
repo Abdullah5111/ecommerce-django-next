@@ -334,6 +334,12 @@ class SearchTests(APITestCase):
     def test_no_match_returns_empty(self):
         self.assertEqual(self._names("nonexistentxyz"), set())
 
+    def test_multi_word_query_returns_only_matches(self):
+        # On Postgres, ts_rank is a tiny positive number (not 0) for rows that
+        # miss a multi-word query, so filtering on rank > 0 kept them all.
+        self.assertEqual(self._names("aurora lamp"), {"Aurora Lamp"})
+        self.assertEqual(self._names("ceramic cup"), {"Coffee Mug"})
+
 
 class SoldCountDenormTests(APITestCase):
     def setUp(self):

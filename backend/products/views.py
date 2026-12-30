@@ -153,9 +153,12 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
                 )
                 vector = SearchVector("name", "description")
                 query = SearchQuery(q)
+                # Filter on the match (@@), not on rank > 0: ts_rank gives
+                # non-matching rows a tiny positive rank for multi-word queries,
+                # so "French Press" used to return the whole catalog.
                 qs = (
-                    qs.annotate(rank=SearchRank(vector, query))
-                    .filter(rank__gt=0)
+                    qs.annotate(document=vector, rank=SearchRank(vector, query))
+                    .filter(document=query)
                     .order_by("-rank")
                 )
             else:
