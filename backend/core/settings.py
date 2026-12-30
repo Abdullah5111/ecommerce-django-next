@@ -330,7 +330,9 @@ REST_FRAMEWORK = {
         "review-write": "10/hour",
         "review-vote": "60/hour",
         # Unauthenticated auth endpoints — keyed per client IP by ScopedRateThrottle.
-        "auth-login": "10/min",
+        # Both IP-keyed limits below can be raised by env for the e2e suite,
+        # where every browser shares one IP. Leave them unset in production.
+        "auth-login": config("THROTTLE_AUTH_LOGIN", default="10/min"),
         "auth-register": "10/hour",
         "auth-password": "10/hour",
         # Resending the verification email: each one is a real email out.
@@ -338,7 +340,7 @@ REST_FRAMEWORK = {
         "avatar-upload": "20/hour",
         # Token refresh + logout. Generous: access tokens last 2h, so a real
         # client refreshes rarely; this only stops scripted hammering.
-        "auth-token": "30/min",
+        "auth-token": config("THROTTLE_AUTH_TOKEN", default="30/min"),
         # Phone OTP — keyed per signed-in user. Verify allows two codes' worth
         # of wrong guesses per hour.
         "auth-phone-send": "5/hour",

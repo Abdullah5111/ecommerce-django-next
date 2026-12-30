@@ -192,6 +192,10 @@ jobs:
 
     env:
       DEBUG: "true"  # runserver; mock payments follow DEBUG
+      # Every test browser shares one IP, and each page load refreshes the
+      # session: lift the per-IP auth limits so tests don't throttle each other.
+      THROTTLE_AUTH_LOGIN: 1000/min
+      THROTTLE_AUTH_TOKEN: 1000/min
       SECRET_KEY: ci-only-not-a-real-secret
       DB_ENGINE: postgres
       DB_NAME: ecommerce
